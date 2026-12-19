@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>fLARIEL — Exfoliating Face Scrub (100 ml) · Interactive 3D Studio Preview (V3)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #111827; user-select: none; }
+  #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #canvas-wrap:active { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed; top: 16px; left: 18px; right: 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; z-index: 10; flex-wrap: wrap;
+  }
+  .brand-pill {
+    pointer-events: auto; display: flex; align-items: center; gap: 10px;
+    padding: 9px 15px; border-radius: 999px;
+    background: rgba(255,255,255,0.90); backdrop-filter: blur(14px);
+    border: 1px solid rgba(15,23,42,0.08);
+    box-shadow: 0 8px 28px rgba(15,23,42,0.06);
+  }
+  body.dark .brand-pill {
+    background: rgba(16,20,28,0.82); color: #f8fafc;
+    border-color: rgba(255,255,255,0.12);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #0093E8; box-shadow: 0 0 10px rgba(0,147,232,0.55); flex-shrink: 0; }
+  .brand-title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .brand-sub { font-size: 11px; opacity: 0.65; font-weight: 500; }
+
+  .hint-pill {
+    pointer-events: auto; padding: 8px 13px; border-radius: 999px; font-size: 11px; font-weight: 500;
+    background: rgba(255,255,255,0.90); backdrop-filter: blur(14px);
+    border: 1px solid rgba(15,23,42,0.08); color: #475569;
+    box-shadow: 0 8px 28px rgba(15,23,42,0.06);
+  }
+  body.dark .hint-pill {
+    background: rgba(16,20,28,0.82); color: #cbd5e1;
+    border-color: rgba(255,255,255,0.12);
+  }
+
+  .dock {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center;
+    padding: 7px 9px; border-radius: 18px;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(16px);
+    border: 1px solid rgba(15,23,42,0.09);
+    box-shadow: 0 14px 40px rgba(15,23,42,0.10);
+    z-index: 10; max-width: calc(100vw - 18px);
+  }
+  body.dark .dock {
+    background: rgba(16,20,28,0.86);
+    border-color: rgba(255,255,255,0.12);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.48);
+  }
+  .dock-sep { width: 1px; height: 20px; background: rgba(15,23,42,0.12); margin: 0 3px; }
+  body.dark .dock-sep { background: rgba(255,255,255,0.14); }
+
+  .btn {
+    appearance: none; border: none; background: transparent; color: #334155;
+    padding: 7px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+  }
+  .btn:hover { background: rgba(0,147,232,0.10); color: #006fb8; }
+  .btn.active { background: #0f172a; color: #ffffff; }
+  body.dark .btn { color: #cbd5e1; }
+  body.dark .btn:hover { background: rgba(255,255,255,0.10); color: #ffffff; }
+  body.dark .btn.active { background: #0093E8; color: #ffffff; }
+
+  #loader {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px;
+    background: #ffffff; z-index: 20; transition: opacity 0.35s ease;
+  }
+  #loader.hide { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid rgba(0,147,232,0.18); border-top-color: #0093E8;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-txt { font-size: 13px; font-weight: 600; color: #475569; }
+
+  @media (max-width: 700px) {
+    .hint-pill { display: none; }
+    .brand-sub { display: none; }
+    .btn { padding: 6px 8px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div id="loader">
+  <div class="spinner"></div>
+  <div class="loader-txt">Loading Full Un-Decimated Maya Geometry, 4K Artwork &amp; 2K Cap Microtexture…</div>
+</div>
+
+<div class="hud-top">
+  <div class="brand-pill">
+    <span class="dot"></span>
+    <span class="brand-title">fLARIEL · Exfoliating Face Scrub</span>
+    <span class="brand-sub">100 ml · Full Original Maya Mesh &amp; Physically Calibrated PBR</span>
+  </div>
+  <div class="hint-pill">Drag to Rotate 360° · Scroll/Pinch to Zoom · Right-Drag to Pan</div>
+</div>
+
+<div id="canvas-wrap"></div>
+
+<div class="dock">
+  <button class="btn active" data-cam="front">Front Hero</button>
+  <button class="btn" data-cam="back">Back &amp; QR</button>
+  <button class="btn" data-cam="ink">Raised Ink Macro</button>
+  <button class="btn" data-cam="cap">Faceted Cap Macro</button>
+  <button class="btn" data-cam="underside">Cap Underside</button>
+  <div class="dock-sep"></div>
+  <button class="btn active" data-env="white">Pure White</button>
+  <button class="btn" data-env="raking">Ink Rake Light</button>
+  <button class="btn" data-env="dark">Dark Studio</button>
+  <div class="dock-sep"></div>
+  <button class="btn" id="btn-spin">Auto-Rotate: Off</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+
+const wrap = document.getElementById('canvas-wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.98;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+wrap.appendChild(renderer.domElement);
+
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+
+const camera = new THREE.PerspectiveCamera(26, window.innerWidth / window.innerHeight, 0.004, 10);
+camera.position.set(0, 0.002, 0.45);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = true;
+controls.minDistance = 0.055;
+controls.maxDistance = 0.95;
+controls.autoRotate = false;
+controls.target.set(0, 0, 0);
+
+// Studio Lighting Rig: Front Asymmetric Key + Bright Neutral Rear Inspection Light + Underside Detail Fill!
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.35);
+keyLight.position.set(-0.62, 0.55, 0.52);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xf6faff, 0.90);
+fillLight.position.set(0.68, 0.25, 0.35);
+scene.add(fillLight);
+
+// Dedicated neutral rear studio light so Back & QR multilingual copy is bright and effortless to read!
+const rearLight = new THREE.DirectionalLight(0xffffff, 2.05);
+rearLight.position.set(0.32, 0.42, -0.72);
+scene.add(rearLight);
+
+const undersideLight = new THREE.DirectionalLight(0xf8fbff, 0.85);
+undersideLight.position.set(-0.22, -0.75, 0.25);
+scene.add(undersideLight);
+
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd8e2ec, 0.34);
+scene.add(hemiLight);
+
+// Grounded soft studio contact shadow (auto-hidden when viewing Cap Underside!)
+const shadowCanvas = document.createElement('canvas');
+shadowCanvas.width = 256; shadowCanvas.height = 256;
+const sctx = shadowCanvas.getContext('2d');
+const grad = sctx.createRadialGradient(128, 128, 8, 128, 128, 118);
+grad.addColorStop(0, 'rgba(12,18,28,0.34)');
+grad.addColorStop(0.42, 'rgba(12,18,28,0.12)');
+grad.addColorStop(1, 'rgba(12,18,28,0.0)');
+sctx.fillStyle = grad;
+sctx.fillRect(0, 0, 256, 256);
+const shadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.105, 0.105),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false })
+);
+shadowPlane.rotation.x = -Math.PI / 2;
+shadowPlane.position.y = -0.0856;
+scene.add(shadowPlane);
+
+// Download two parts of the exact original V3 GLB, then reassemble without modification.
+const loader = new GLTFLoader();
+const loaderText = document.querySelector('.loader-txt');
+function reportLoadError(err) {
+  console.error(err);
+  loaderText.textContent = 'Unable to load the 3D model. Please refresh or check your connection.';
+}
+async function loadOriginalModel() {
+  const files = [
+    { path: './FLARIEL_V3_part1.bin', size: 18874368 },
+    { path: './FLARIEL_V3_part2.bin', size: 14906448 }
+  ];
+  let loadedParts = 0;
+  const chunks = await Promise.all(files.map(async (file) => {
+    const response = await fetch(file.path);
+    if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + file.path);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength !== file.size) throw new Error('Unexpected file size: ' + file.path);
+    loaderText.textContent = 'Loading 3D product… ' + (++loadedParts) + ' / 2 files';
+    return bytes;
+  }));
+  const model = new Uint8Array(33780816);
+  let offset = 0;
+  for (const chunk of chunks) { model.set(chunk, offset); offset += chunk.byteLength; }
+  const header = new DataView(model.buffer);
+  if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== model.byteLength) throw new Error('Invalid GLB header');
+  loaderText.textContent = 'Preparing 3D product…';
+  return loader.parseAsync(model.buffer, new URL('.', window.location.href).href);
+}
+loadOriginalModel().then((gltf) => {
+  const root = gltf.scene;
+  root.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.material.side = THREE.FrontSide;
+      ['map', 'normalMap', 'roughnessMap', 'clearcoatMap'].forEach((k) => {
+        const tex = child.material[k];
+        if (tex) {
+          tex.anisotropy = maxAniso;
+          tex.generateMipmaps = true;
+          tex.minFilter = THREE.LinearMipmapLinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.needsUpdate = true;
+        }
+      });
+      if (child.material.name === 'Flarial_Tube_Body') {
+        child.material.envMapIntensity = 0.46;
+        child.material.clearcoatRoughness = 0.22;
+      } else if (child.material.name === 'Cap_Matte_Faceted_PP') {
+        child.material.color.setHex(0x111215);
+        child.material.envMapIntensity = 0.48;
+        if (child.material.normalScale) child.material.normalScale.set(0.95, 0.95);
+      } else if (child.material.name === 'Cap_Glossy_Collar') {
+        child.material.color.setHex(0x060608);
+        child.material.roughness = 0.055;
+        child.material.clearcoat = 0.90;
+        child.material.clearcoatRoughness = 0.03;
+        child.material.envMapIntensity = 0.58;
+      }
+    }
+  });
+  scene.add(root);
+  document.getElementById('loader').classList.add('hide');
+}).catch(reportLoadError);
+
+let camAnim = null;
+const presets = {
+  front:     { pos: [0, 0.002, 0.45],     target: [0, 0, 0] },
+  back:      { pos: [0, 0.002, -0.45],    target: [0, 0, 0] },
+  ink:       { pos: [0.085, 0.032, 0.145],target: [0, 0.025, 0] },
+  cap:       { pos: [0.056, -0.054, 0.082], target: [0, -0.072, 0] },
+  underside: { pos: [0.036, -0.148, 0.055], target: [0, -0.081, 0] }
+};
+
+function flyTo(key) {
+  const p = presets[key];
+  camAnim = {
+    t: 0,
+    startPos: camera.position.clone(),
+    endPos: new THREE.Vector3(...p.pos),
+    startTarget: controls.target.clone(),
+    endTarget: new THREE.Vector3(...p.target)
+  };
+}
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    flyTo(btn.dataset.cam);
+  });
+});
+
+const envs = {
+  white: () => {
+    document.body.classList.remove('dark');
+    scene.background.setHex(0xffffff);
+    keyLight.intensity = 2.35; keyLight.position.set(-0.62, 0.55, 0.52);
+    fillLight.intensity = 0.90; fillLight.position.set(0.68, 0.25, 0.35);
+    rearLight.intensity = 2.05; hemiLight.intensity = 0.34;
+    renderer.toneMappingExposure = 0.98;
+  },
+  raking: () => {
+    document.body.classList.remove('dark');
+    scene.background.setHex(0xf8fafc);
+    keyLight.intensity = 1.05; keyLight.position.set(-0.82, 0.35, 0.20);
+    fillLight.intensity = 3.0; fillLight.position.set(0.54, 0.26, 0.28);
+    rearLight.intensity = 1.95; hemiLight.intensity = 0.22;
+    renderer.toneMappingExposure = 0.96;
+  },
+  dark: () => {
+    document.body.classList.add('dark');
+    scene.background.setHex(0x0b0f16);
+    keyLight.intensity = 2.5; keyLight.position.set(-0.58, 0.60, 0.52);
+    fillLight.intensity = 1.25; fillLight.position.set(0.60, 0.22, 0.38);
+    rearLight.intensity = 2.25; hemiLight.intensity = 0.18;
+    renderer.toneMappingExposure = 1.03;
+  }
+};
+
+document.querySelectorAll('[data-env]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-env]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    envs[btn.dataset.env]();
+  });
+});
+
+const btnSpin = document.getElementById('btn-spin');
+btnSpin.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  controls.autoRotateSpeed = 2.0;
+  btnSpin.classList.toggle('active', controls.autoRotate);
+  btnSpin.textContent = controls.autoRotate ? 'Auto-Rotate: On' : 'Auto-Rotate: Off';
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.055);
+    const e = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, e);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, e);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  // Automatically hide floor shadow plane when camera orbits underneath cap!
+  shadowPlane.visible = camera.position.y > -0.085;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
